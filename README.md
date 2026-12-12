@@ -21,7 +21,7 @@ tool-factory/
 
 | 工具 | 用途 | 狀態 |
 |---|---|---|
-| [遙控播放 remote-show](tools/remote-show/) | 見客戶時 A 在手上操作，B 給客戶看簡報與照片 | v1 已上線，待實機測試 |
+| [遙控播放 remote-show](tools/remote-show/) | 見客戶時 A 在手上操作，B 給客戶看簡報與照片 | v1 已上線，iPad＋手機實機連線成功 |
 
 ## 新增一個工具（SOP）
 
