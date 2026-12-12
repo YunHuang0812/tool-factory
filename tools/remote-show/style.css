@@ -2,6 +2,10 @@
 html, body { margin: 0; height: 100%; background: #111; color: #eee;
   font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
 body { overscroll-behavior: none; }
+/* 防止 iPhone／iPad 長按時反白、跳出「拷貝」選單（輸入框除外） */
+body, .stage, .stage * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input { -webkit-user-select: text; user-select: text; }
+.stage { touch-action: none; }
 .screen { display: none; height: 100%; }
 .screen.active { display: flex; flex-direction: column; }
 

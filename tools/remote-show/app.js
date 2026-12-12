@@ -160,6 +160,11 @@ function makeInk(surface, getCurrent, sendMsg) {
 
   // 自己在畫布上畫：綁定手指／Apple Pencil
   function bind(canvas, getTool, onLaser, onText) {
+    // 擋掉 iOS 長按選取、放大鏡、雙擊縮放（只在畫布可操作時）
+    const block = (e) => { if (canvas.classList.contains('active')) e.preventDefault(); };
+    canvas.addEventListener('touchstart', block, { passive: false });
+    canvas.addEventListener('touchmove', block, { passive: false });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     let cur = null, buf = [], timer = null;
     const flush = () => { if (cur && buf.length) { sendMsg({ t: 'pts', i: cur.i, id: cur.op.id, pts: buf }); buf = []; } };
     canvas.addEventListener('pointerdown', (e) => {
@@ -684,5 +689,8 @@ $('go-display').addEventListener('click', startDisplay);
 $('go-remote').addEventListener('click', startRemote);
 if (params.get('role') === 'display') startDisplay();
 if (params.get('role') === 'remote') startRemote();
+
+// 除了輸入框，整頁不允許選取文字
+document.addEventListener('selectstart', (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

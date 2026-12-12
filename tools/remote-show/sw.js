@@ -1,5 +1,5 @@
 // 離線快取：工具畫面本身可離線打開（連線仍需要網路）
-const CACHE = 'remote-show-v2';
+const CACHE = 'remote-show-v2-1';
 const FILES = [
   './', './index.html', './style.css', './app.js', './manifest.webmanifest', './icon.svg',
   '../../shared/vendor/peerjs.min.js', '../../shared/vendor/pdf.min.js', '../../shared/vendor/pdf.worker.min.js'
