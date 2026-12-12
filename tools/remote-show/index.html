@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>遙控播放</title>
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="遙控播放">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 首頁：選角色 -->
+<section id="home" class="screen active">
+  <h1>遙控播放</h1>
+  <p class="sub">A 在手上操作，B 給客戶看</p>
+  <button id="go-remote" class="big">📱 我是遙控器（A）</button>
+  <button id="go-display" class="big alt">🖥️ 我是播放螢幕（B）</button>
+  <p class="hint">兩台都要連網路。檔案只在兩台之間直接傳，不存雲端。</p>
+</section>
+
+<!-- B：播放螢幕 -->
+<section id="display" class="screen">
+  <div id="d-wait">
+    <p>在遙控器（A）輸入這組號碼</p>
+    <div id="d-code" class="code">----</div>
+    <p id="d-status" class="status">準備中…</p>
+    <p class="hint">點一下畫面可進入全螢幕</p>
+  </div>
+  <div id="d-stage">
+    <img id="d-img" alt="">
+    <div id="d-laser" class="laser"></div>
+  </div>
+  <div id="d-black"></div>
+</section>
+
+<!-- A：遙控器 -->
+<section id="remote" class="screen">
+  <div id="r-connect">
+    <p>輸入播放螢幕（B）上的 4 位數號碼</p>
+    <input id="r-code" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off">
+    <button id="r-join" class="big">連線</button>
+    <p id="r-cstatus" class="status"></p>
+  </div>
+  <div id="r-panel">
+    <header>
+      <span id="r-status" class="dot">已連線</span>
+      <label class="file-btn">＋ 加入照片／PDF
+        <input id="r-files" type="file" multiple accept="image/*,application/pdf">
+      </label>
+    </header>
+    <div id="r-preview-wrap">
+      <p id="r-empty">先按「＋ 加入照片／PDF」</p>
+      <img id="r-preview" alt="">
+      <div id="r-laser" class="laser"></div>
+    </div>
+    <p id="r-progress" class="status"></p>
+    <div id="r-controls">
+      <button id="r-prev">◀ 上一張</button>
+      <span id="r-page">0 / 0</span>
+      <button id="r-next">下一張 ▶</button>
+    </div>
+    <div id="r-tools">
+      <button id="r-black">⬛ 黑畫面</button>
+      <button id="r-clear">🗑️ 清空</button>
+    </div>
+    <p class="hint">按住預覽圖 = 雷射筆，B 會出現紅點</p>
+    <div id="r-thumbs"></div>
+  </div>
+</section>
+
+<script src="../../shared/vendor/peerjs.min.js"></script>
+<script src="../../shared/vendor/pdf.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
