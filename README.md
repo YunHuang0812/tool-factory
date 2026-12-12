@@ -14,14 +14,14 @@ tool-factory/
 ├─ shared/vendor/      共用程式庫（PeerJS 點對點連線、pdf.js 讀 PDF）
 ├─ template/           新工具的起始模板（複製一份就能開工）
 └─ tools/
-   └─ remote-show/     🔴 遙控播放（第一個工具）
+   └─ remote-show/     🐑 小綿羊同頻板（第一個工具）
 ```
 
 ## 工具清單
 
 | 工具 | 用途 | 狀態 |
 |---|---|---|
-| [遙控播放 remote-show](tools/remote-show/) | 見客戶時 A 遙控、B 播放簡報／照片／影片，雙向白板 | v2 實機測試通過（iPad＋手機） |
+| [🐑 小綿羊同頻板](tools/remote-show/) | 見客戶時手機遙控、平板播放簡報／照片／影片，雙向白板（筆記 App 式工具列） | v3 本機測試通過，待實機測試 |
 
 ## 新增一個工具（SOP）
 

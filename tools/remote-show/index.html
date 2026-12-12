@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>遙控播放</title>
-<meta name="theme-color" content="#111111">
+<title>小綿羊同頻板</title>
+<meta name="theme-color" content="#f2f2f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="遙控播放">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="同頻板">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -18,21 +18,19 @@
 
 <!-- 首頁：選角色 -->
 <section id="home" class="screen active">
-  <h1>遙控播放</h1>
-  <p class="sub">A 在手上操作，B 給客戶看</p>
-  <button id="go-remote" class="big">📱 我是遙控器（A）</button>
-  <button id="go-display" class="big alt">🖥️ 我是播放螢幕（B）</button>
-  <p class="hint">兩台都要連網路。檔案只在兩台之間直接傳，不存雲端。</p>
-  <p class="ver">v2.1</p>
+  <img src="icon.svg" class="logo" alt="">
+  <h1>小綿羊同頻板</h1>
+  <button id="go-remote" class="big">📱 遙控器（A）</button>
+  <button id="go-display" class="big alt">🖥️ 播放螢幕（B）</button>
+  <p class="ver">v3</p>
 </section>
 
 <!-- B：播放螢幕 -->
 <section id="display" class="screen">
   <div id="d-wait">
-    <p>在遙控器（A）輸入這組號碼</p>
+    <p>在遙控器輸入這組號碼</p>
     <div id="d-code" class="code">----</div>
     <p id="d-status" class="status">準備中…</p>
-    <p class="hint">點一下畫面可進入全螢幕</p>
   </div>
   <div id="d-stage" class="stage">
     <img id="d-img" class="media" alt="">
@@ -43,109 +41,80 @@
   </div>
   <div id="d-black"></div>
   <button id="d-tap" class="tap-play">▶ 點一下開始播放</button>
-  <button id="d-pen" class="pen-fab" aria-label="畫筆">🖍️</button>
-  <div id="d-toolbar" class="toolbar floating">
-    <button data-mode="pen" class="on">🖍️</button>
-    <button data-mode="eraser">🧽</button>
-    <button data-mode="text">🔤</button>
-    <span class="sep"></span>
-    <button data-color="red" class="sw red on"></button>
-    <button data-color="black" class="sw black"></button>
-    <button data-color="blue" class="sw blue"></button>
-    <button data-color="green" class="sw green"></button>
-    <button data-color="yellow" class="sw yellow"></button>
-    <span class="sep"></span>
-    <button data-size="S">細</button>
-    <button data-size="M" class="on">中</button>
-    <button data-size="L">粗</button>
-    <span class="sep"></span>
-    <button id="d-pen-close">✕</button>
-  </div>
+  <button id="d-pen" class="pen-fab" aria-label="畫筆"></button>
+  <div id="d-toolbar" class="tools floating"></div>
 </section>
 
 <!-- A：遙控器 -->
 <section id="remote" class="screen">
   <div id="r-connect">
-    <p>輸入播放螢幕（B）上的 4 位數號碼</p>
+    <img src="icon.svg" class="logo" alt="">
+    <p>輸入播放螢幕上的 4 位數號碼</p>
     <input id="r-code" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off">
     <button id="r-join" class="big">連線</button>
     <p id="r-cstatus" class="status"></p>
   </div>
   <div id="r-panel">
-    <header>
-      <span id="r-status" class="dot">已連線</span>
-      <span class="hbtns">
-        <button id="r-help" class="small">❓</button>
-        <button id="r-board" class="small">＋ 白板</button>
-        <label class="file-btn">＋ 檔案
-          <input id="r-files" type="file" multiple accept="image/*,application/pdf,video/*">
-        </label>
-      </span>
-    </header>
+    <div class="topbar">
+      <div class="row1">
+        <span id="r-status" class="dot">已連線</span>
+        <span class="title">小綿羊同頻板</span>
+        <button id="r-add" class="icon-btn" aria-label="加入"></button>
+        <button id="r-more" class="icon-btn" aria-label="更多"></button>
+      </div>
+      <div id="r-tools" class="tools"></div>
+    </div>
     <div id="r-stage" class="stage">
-      <p id="r-empty">按「＋ 檔案」加入照片／PDF／影片<br>或「＋ 白板」開一張空白白板</p>
+      <button id="r-empty" class="empty-add" aria-label="加入"></button>
       <img id="r-img" class="media" alt="">
       <video id="r-video" class="media" playsinline webkit-playsinline muted preload="auto"></video>
-      <canvas id="r-canvas" class="ink"></canvas>
+      <canvas id="r-canvas" class="ink active"></canvas>
       <div id="r-laser" class="laser"></div>
     </div>
     <div id="r-vbar">
-      <button id="r-vplay">▶</button>
+      <button id="r-vplay" class="icon-btn"></button>
       <input id="r-vseek" type="range" min="0" max="1000" value="0">
       <span id="r-vtime">0:00</span>
-      <span>🔊</span><input id="r-vvol" type="range" min="0" max="100" value="100">
+      <span class="vol-ico"></span><input id="r-vvol" type="range" min="0" max="100" value="100">
     </div>
     <p id="r-progress" class="status"></p>
-    <div id="r-toolbar" class="toolbar">
-      <button data-mode="laser" class="on">👆 雷射</button>
-      <button data-mode="pen">🖍️ 筆</button>
-      <button data-mode="eraser">🧽 擦</button>
-      <button data-mode="text">🔤 字</button>
-      <span class="sep"></span>
-      <button data-color="red" class="sw red on"></button>
-      <button data-color="black" class="sw black"></button>
-      <button data-color="blue" class="sw blue"></button>
-      <button data-color="green" class="sw green"></button>
-      <button data-color="yellow" class="sw yellow"></button>
-      <span class="sep"></span>
-      <button data-size="S">細</button>
-      <button data-size="M" class="on">中</button>
-      <button data-size="L">粗</button>
-      <span class="sep"></span>
-      <button id="r-clear-ink">🗑️ 清除畫筆</button>
-    </div>
-    <div id="r-controls">
-      <button id="r-prev">◀</button>
+    <div class="bottombar">
+      <button id="r-laser-btn" class="icon-btn on" aria-label="雷射筆"></button>
+      <button id="r-black" class="icon-btn" aria-label="黑畫面"></button>
+      <button id="r-allow" class="icon-btn" aria-label="客戶可畫"></button>
+      <span class="grow"></span>
+      <button id="r-prev" class="icon-btn" aria-label="上一頁"></button>
       <span id="r-page">0 / 0</span>
-      <button id="r-next">▶</button>
-    </div>
-    <div id="r-row2">
-      <button id="r-black">⬛ 黑畫面</button>
-      <button id="r-allow">👥 客戶不可畫</button>
-      <button id="r-clear">🧹 全部清空</button>
+      <button id="r-next" class="icon-btn" aria-label="下一頁"></button>
     </div>
     <div id="r-thumbs"></div>
   </div>
+
+  <div id="add-menu" class="menu">
+    <label class="menu-item">📄 照片／PDF／影片<input id="r-files" type="file" multiple accept="image/*,application/pdf,video/*"></label>
+    <button class="menu-item" id="r-board">▦ 方格白板</button>
+  </div>
+  <div id="more-menu" class="menu">
+    <button class="menu-item" id="r-clear-ink">🧽 清除這頁筆跡</button>
+    <button class="menu-item danger" id="r-clear">🗑️ 全部清空</button>
+  </div>
 </section>
+
+<!-- 粗細＋顏色面板（A、B 共用） -->
+<div id="pop" class="pop">
+  <div id="pop-sizes" class="sizes"></div>
+  <div id="pop-colors">
+    <div id="pop-presets" class="swatches"></div>
+    <div class="recent-row"><span>最近</span><div id="pop-recent" class="swatches"></div></div>
+    <label class="custom">＋ 自訂顏色<input id="pop-custom" type="color" value="#1e63d6"></label>
+  </div>
+</div>
 
 <!-- 輸入文字 -->
 <div id="text-dlg" class="dlg">
   <div class="dlg-box">
-    <p>輸入文字（中文、英文都可以）</p>
-    <input id="text-input" type="text" autocomplete="off">
+    <input id="text-input" type="text" autocomplete="off" placeholder="輸入文字">
     <div class="dlg-btns"><button id="text-cancel">取消</button><button id="text-ok" class="primary">放上去</button></div>
-  </div>
-</div>
-
-<!-- 匯出教學 -->
-<div id="help-dlg" class="dlg">
-  <div class="dlg-box">
-    <h3>簡報怎麼放進來？先匯出成 PDF</h3>
-    <p><b>Canva App</b>：分享 → 下載 → 檔案類型選「PDF 標準」→ 下載</p>
-    <p><b>Google 簡報 App</b>：右上角 ⋮ → 分享和匯出 → 另存為 → PDF</p>
-    <p><b>有動畫的簡報</b>：Canva 下載時選「MP4 影片」，當影片放進來</p>
-    <p><b>影片建議</b>：720p、單支 100 MB 以內最順（最多 300 MB）。見客戶前先連線、先傳好。</p>
-    <div class="dlg-btns"><button id="help-ok" class="primary">知道了</button></div>
   </div>
 </div>
 

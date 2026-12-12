@@ -1,12 +1,12 @@
 {
-  "name": "遙控播放",
-  "short_name": "遙控播放",
-  "description": "A 遙控、B 播放照片與簡報，點對點傳送不存雲端",
+  "name": "小綿羊同頻板",
+  "short_name": "同頻板",
+  "description": "A 遙控、B 播放簡報／照片／影片，雙向白板，點對點傳送不存雲端",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
-  "background_color": "#111111",
-  "theme_color": "#111111",
+  "display": "standalone",
+  "background_color": "#f2f2f7",
+  "theme_color": "#f2f2f7",
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
