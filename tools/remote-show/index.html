@@ -23,6 +23,7 @@
   <button id="go-remote" class="big">📱 我是遙控器（A）</button>
   <button id="go-display" class="big alt">🖥️ 我是播放螢幕（B）</button>
   <p class="hint">兩台都要連網路。檔案只在兩台之間直接傳，不存雲端。</p>
+  <p class="ver">v2</p>
 </section>
 
 <!-- B：播放螢幕 -->
@@ -33,11 +34,33 @@
     <p id="d-status" class="status">準備中…</p>
     <p class="hint">點一下畫面可進入全螢幕</p>
   </div>
-  <div id="d-stage">
-    <img id="d-img" alt="">
+  <div id="d-stage" class="stage">
+    <img id="d-img" class="media" alt="">
+    <video id="d-video" class="media" playsinline webkit-playsinline preload="auto"></video>
+    <canvas id="d-canvas" class="ink"></canvas>
     <div id="d-laser" class="laser"></div>
+    <p id="d-recv" class="recv"></p>
   </div>
   <div id="d-black"></div>
+  <button id="d-tap" class="tap-play">▶ 點一下開始播放</button>
+  <button id="d-pen" class="pen-fab" aria-label="畫筆">🖍️</button>
+  <div id="d-toolbar" class="toolbar floating">
+    <button data-mode="pen" class="on">🖍️</button>
+    <button data-mode="eraser">🧽</button>
+    <button data-mode="text">🔤</button>
+    <span class="sep"></span>
+    <button data-color="red" class="sw red on"></button>
+    <button data-color="black" class="sw black"></button>
+    <button data-color="blue" class="sw blue"></button>
+    <button data-color="green" class="sw green"></button>
+    <button data-color="yellow" class="sw yellow"></button>
+    <span class="sep"></span>
+    <button data-size="S">細</button>
+    <button data-size="M" class="on">中</button>
+    <button data-size="L">粗</button>
+    <span class="sep"></span>
+    <button id="d-pen-close">✕</button>
+  </div>
 </section>
 
 <!-- A：遙控器 -->
@@ -51,29 +74,80 @@
   <div id="r-panel">
     <header>
       <span id="r-status" class="dot">已連線</span>
-      <label class="file-btn">＋ 加入照片／PDF
-        <input id="r-files" type="file" multiple accept="image/*,application/pdf">
-      </label>
+      <span class="hbtns">
+        <button id="r-help" class="small">❓</button>
+        <button id="r-board" class="small">＋ 白板</button>
+        <label class="file-btn">＋ 檔案
+          <input id="r-files" type="file" multiple accept="image/*,application/pdf,video/*">
+        </label>
+      </span>
     </header>
-    <div id="r-preview-wrap">
-      <p id="r-empty">先按「＋ 加入照片／PDF」</p>
-      <img id="r-preview" alt="">
+    <div id="r-stage" class="stage">
+      <p id="r-empty">按「＋ 檔案」加入照片／PDF／影片<br>或「＋ 白板」開一張空白白板</p>
+      <img id="r-img" class="media" alt="">
+      <video id="r-video" class="media" playsinline webkit-playsinline muted preload="auto"></video>
+      <canvas id="r-canvas" class="ink"></canvas>
       <div id="r-laser" class="laser"></div>
     </div>
+    <div id="r-vbar">
+      <button id="r-vplay">▶</button>
+      <input id="r-vseek" type="range" min="0" max="1000" value="0">
+      <span id="r-vtime">0:00</span>
+      <span>🔊</span><input id="r-vvol" type="range" min="0" max="100" value="100">
+    </div>
     <p id="r-progress" class="status"></p>
+    <div id="r-toolbar" class="toolbar">
+      <button data-mode="laser" class="on">👆 雷射</button>
+      <button data-mode="pen">🖍️ 筆</button>
+      <button data-mode="eraser">🧽 擦</button>
+      <button data-mode="text">🔤 字</button>
+      <span class="sep"></span>
+      <button data-color="red" class="sw red on"></button>
+      <button data-color="black" class="sw black"></button>
+      <button data-color="blue" class="sw blue"></button>
+      <button data-color="green" class="sw green"></button>
+      <button data-color="yellow" class="sw yellow"></button>
+      <span class="sep"></span>
+      <button data-size="S">細</button>
+      <button data-size="M" class="on">中</button>
+      <button data-size="L">粗</button>
+      <span class="sep"></span>
+      <button id="r-clear-ink">🗑️ 清除畫筆</button>
+    </div>
     <div id="r-controls">
-      <button id="r-prev">◀ 上一張</button>
+      <button id="r-prev">◀</button>
       <span id="r-page">0 / 0</span>
-      <button id="r-next">下一張 ▶</button>
+      <button id="r-next">▶</button>
     </div>
-    <div id="r-tools">
+    <div id="r-row2">
       <button id="r-black">⬛ 黑畫面</button>
-      <button id="r-clear">🗑️ 清空</button>
+      <button id="r-allow">👥 客戶不可畫</button>
+      <button id="r-clear">🧹 全部清空</button>
     </div>
-    <p class="hint">按住預覽圖 = 雷射筆，B 會出現紅點</p>
     <div id="r-thumbs"></div>
   </div>
 </section>
+
+<!-- 輸入文字 -->
+<div id="text-dlg" class="dlg">
+  <div class="dlg-box">
+    <p>輸入文字（中文、英文都可以）</p>
+    <input id="text-input" type="text" autocomplete="off">
+    <div class="dlg-btns"><button id="text-cancel">取消</button><button id="text-ok" class="primary">放上去</button></div>
+  </div>
+</div>
+
+<!-- 匯出教學 -->
+<div id="help-dlg" class="dlg">
+  <div class="dlg-box">
+    <h3>簡報怎麼放進來？先匯出成 PDF</h3>
+    <p><b>Canva App</b>：分享 → 下載 → 檔案類型選「PDF 標準」→ 下載</p>
+    <p><b>Google 簡報 App</b>：右上角 ⋮ → 分享和匯出 → 另存為 → PDF</p>
+    <p><b>有動畫的簡報</b>：Canva 下載時選「MP4 影片」，當影片放進來</p>
+    <p><b>影片建議</b>：720p、單支 100 MB 以內最順（最多 300 MB）。見客戶前先連線、先傳好。</p>
+    <div class="dlg-btns"><button id="help-ok" class="primary">知道了</button></div>
+  </div>
+</div>
 
 <script src="../../shared/vendor/peerjs.min.js"></script>
 <script src="../../shared/vendor/pdf.min.js"></script>
