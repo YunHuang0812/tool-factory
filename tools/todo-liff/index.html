@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>勾選完成的待辦</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>勾選完成的待辦</h1><span id="count" class="count"></span></header>
+<main id="list" aria-live="polite"><p class="msg">載入中…</p></main>
+<footer>
+  <button id="cancel" type="button" class="ghost">取消</button>
+  <button id="send" type="button" disabled>送出</button>
+</footer>
+<!-- LIFF SDK 官方只支援從 LINE 的 CDN 載入（例外於工廠「不用 CDN」規則）；本頁不放任何資料 -->
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
