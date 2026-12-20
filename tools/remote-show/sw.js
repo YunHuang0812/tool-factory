@@ -1,8 +1,8 @@
 // 離線快取：工具畫面本身可離線打開（連線仍需要網路）
-const CACHE = 'remote-show-v3';
+const CACHE = 'remote-show-v4';
 const FILES = [
   './', './index.html', './style.css', './app.js', './manifest.webmanifest', './icon.svg',
-  '../../shared/vendor/peerjs.min.js', '../../shared/vendor/pdf.min.js', '../../shared/vendor/pdf.worker.min.js'
+  '../../shared/vendor/peerjs.min.js', '../../shared/vendor/pdf.min.js', '../../shared/vendor/pdf.worker.min.js', '../../shared/vendor/qrcode.js'
 ];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(
