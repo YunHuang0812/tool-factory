@@ -1,4 +1,4 @@
-/* 小綿羊同頻板（remote-show v4）
+/* 小綿羊同頻板（remote-show v4.1）
  * A（遙控器，手機）把照片／PDF／影片／方格白板，透過 PeerJS 點對點直接傳給 B（播放螢幕，平板），
  * 再用小指令控制 B：翻頁、影片播放、黑畫面、雷射筆；A、B 都能畫（雙向同步）。
  * 檔案只存在兩台裝置的記憶體，不上傳雲端。
@@ -36,6 +36,8 @@ const ICON = {
   play: 'M7 5l12 7-12 7z',
   pause: 'M8 5v14M16 5v14',
   vol: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6',
+  remote: 'M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2',
+  screen: 'M3 5h18v12H3zM8 21h8M12 17v4',
   share: 'M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7',
 };
 function icon(name, extra) {
@@ -78,6 +80,7 @@ function peerOptions() {
   const [host, port] = p.split(':');
   return { host, port: Number(port || 9000), path: '/', secure: false, debug: 1 };
 }
+document.querySelectorAll('[data-ic]').forEach((e) => { e.innerHTML = icon(e.dataset.ic); });
 function show(screenId) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === screenId));
 }
@@ -673,10 +676,21 @@ function startDisplay() {
     $('d-status').textContent = '連線中…'; expired = false;
     connect();
   }
+  // 4 格號碼：真正的 input 蓋在格子上；輸入滿 4 碼自動連線
+  const boxes = [...$('d-otp').children].filter((e) => e.tagName === 'I');
+  function paintOtp() {
+    const v = $('d-code').value.replace(/\D/g, '').slice(0, 4);
+    $('d-code').value = v;
+    boxes.forEach((b, k) => { b.textContent = v[k] || ''; b.classList.toggle('fill', !!v[k]); b.classList.toggle('on', k === Math.min(v.length, 3) && document.activeElement === $('d-code')); });
+    return v;
+  }
+  $('d-code').addEventListener('input', () => { if (paintOtp().length === 4) { $('d-code').blur(); join(); } });
+  $('d-code').addEventListener('focus', paintOtp);
+  $('d-code').addEventListener('blur', paintOtp);
   $('d-join').addEventListener('click', join);
   $('d-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
   const pre = params.get('join');
-  if (pre) { $('d-code').value = pre; join(); }
+  if (pre) { $('d-code').value = pre; paintOtp(); join(); } else setTimeout(() => $('d-code').focus(), 150);
 }
 
 /* ───────────── A：遙控器 ───────────── */
@@ -823,6 +837,7 @@ function startRemote() {
   function updateStatus() {
     const n = viewers.filter((v) => v.conn.open).length;
     setStatus(n > 0, n > 0 ? `已連線 ${n} 台` : '等待對方連線');
+    const sl = $('share-live'); sl.textContent = n > 0 ? `已連上 ${n} 台` : '等待對方連線'; sl.classList.toggle('on', n > 0);
   }
 
   // ── 開房：A 產生號碼，B 輸入號碼或點連結加入 ──
@@ -881,9 +896,9 @@ function startRemote() {
   $('share-close').addEventListener('click', closeShare);
   $('share-renew').addEventListener('click', () => { shareUntil = Date.now() + SHARE_MS; renderShare(); });
   $('share-copy').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(shareUrl()); $('share-copy').textContent = '✅ 已複製'; }
+    try { await navigator.clipboard.writeText(shareUrl()); $('share-copy').textContent = '已複製 ✓'; }
     catch (e) { prompt('長按複製連結', shareUrl()); }
-    setTimeout(() => { $('share-copy').textContent = '📋 複製連結'; }, 2000);
+    setTimeout(() => { $('share-copy').textContent = '複製連結'; }, 2000);
   });
   $('share-send').addEventListener('click', async () => {
     const data = { title: '小綿羊同頻板', text: `點連結加入，或輸入號碼 ${code}`, url: shareUrl() };
