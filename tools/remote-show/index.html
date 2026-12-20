@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>小綿羊同頻板</title>
-<meta name="theme-color" content="#f2f2f7">
+<meta name="theme-color" content="#fbf6ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -12,22 +12,22 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="style.css?v=42">
 </head>
 <body>
 
 <!-- 首頁：選角色 -->
-<section id="home" class="screen active">
-  <img src="icon.svg" class="logo" alt="">
+<section id="home" class="screen active paper-bg">
+  <img src="icon-512.png" class="logo" alt="小綿羊">
   <h1>小綿羊同頻板</h1>
   <p class="tagline">手機遙控，平板給客戶看</p>
   <button id="go-remote" class="role-card primary"><span class="ri" data-ic="remote"></span><span><b>遙控器（A）</b><small>建立連線，分享連結或 QR 給對方</small></span></button>
   <button id="go-display" class="role-card"><span class="ri" data-ic="screen"></span><span><b>播放螢幕（B）</b><small>輸入號碼，加入對方的畫面</small></span></button>
-  <p class="ver">v4.1</p>
+  <p class="ver">v4.2</p>
 </section>
 
 <!-- B：播放螢幕 -->
-<section id="display" class="screen">
+<section id="display" class="screen paper-bg">
   <div id="d-wait">
     <div class="brand">小綿羊同頻板</div>
     <h2>加入畫面</h2>
@@ -146,6 +146,6 @@
 <script src="../../shared/vendor/peerjs.min.js"></script>
 <script src="../../shared/vendor/pdf.min.js"></script>
 <script src="../../shared/vendor/qrcode.js"></script>
-<script src="app.js?v=41"></script>
+<script src="app.js?v=42"></script>
 </body>
 </html>
