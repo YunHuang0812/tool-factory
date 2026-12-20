@@ -1,4 +1,4 @@
-/* 小綿羊同頻板（remote-show v3）
+/* 小綿羊同頻板（remote-show v4）
  * A（遙控器，手機）把照片／PDF／影片／方格白板，透過 PeerJS 點對點直接傳給 B（播放螢幕，平板），
  * 再用小指令控制 B：翻頁、影片播放、黑畫面、雷射筆；A、B 都能畫（雙向同步）。
  * 檔案只存在兩台裝置的記憶體，不上傳雲端。
@@ -36,6 +36,7 @@ const ICON = {
   play: 'M7 5l12 7-12 7z',
   pause: 'M8 5v14M16 5v14',
   vol: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6',
+  share: 'M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7',
 };
 function icon(name, extra) {
   const thick = name === 'more' ? ' style="stroke-width:3.2"' : '';
@@ -43,10 +44,11 @@ function icon(name, extra) {
 }
 
 /* ───────────── 筆的設定 ───────────── */
+const ERASER_MIN = 6, ERASER_MAX = 140;   // 橡皮擦用滑桿，連續調整
 const SIZES = {                       // 畫面寬度的千分之幾
   pen: [2, 3, 5, 8, 12],
   highlighter: [12, 18, 26, 36, 48],
-  eraser: [10, 20, 32, 48, 70],
+  eraser: [10, 20, 32, 48, 70],     // 舊版相容（v4 改用滑桿）
   shape: [2, 3, 5, 8, 12],
   text: [28, 38, 50, 66, 86],
 };
@@ -167,6 +169,36 @@ function makeSurface(stage, img, video, canvas, laser) {
   const base = document.createElement('canvas'), bctx = base.getContext('2d');
   let kind = null, rect = { x: 0, y: 0, w: 0, h: 0 }, ops = [], raf = 0, temp = null;
   const live = new Map();
+  const wrap = canvas.parentElement;           // 縮放容器：媒體＋畫布＋雷射點一起放大
+  let view = { s: 1, u: 0.5, v: 0.5 };         // s=倍率；(u,v)=畫面中心對應到媒體的位置（0~1），兩台裝置大小不同也對得上
+  const ZMAX = 6;
+  let onViewCb = null;
+  function clampView(w) {
+    let s = Math.min(ZMAX, Math.max(1, w.s || 1));
+    if (s < 1.02 || !rect.w) return { s: 1, u: 0.5, v: 0.5 };
+    const hw = stage.clientWidth / (2 * s * rect.w), hh = stage.clientHeight / (2 * s * rect.h);
+    const cl = (x, h) => (h >= 0.5 ? 0.5 : Math.min(1 - h, Math.max(h, x)));
+    return { s, u: cl(w.u, hw), v: cl(w.v, hh) };
+  }
+  function applyView() {
+    if (view.s <= 1) wrap.style.transform = '';
+    else {
+      const x = stage.clientWidth / 2 - view.s * (rect.x + view.u * rect.w), y = stage.clientHeight / 2 - view.s * (rect.y + view.v * rect.h);
+      wrap.style.transform = `translate(${x}px,${y}px) scale(${view.s})`;
+    }
+    laser.style.transform = `scale(${1 / view.s})`;
+    onViewCb && onViewCb(view.s > 1);
+  }
+  function setView(w) { view = clampView(w); applyView(); return view; }
+  function getTransform() {
+    const sw = stage.clientWidth, sh = stage.clientHeight;
+    return { s: view.s, x: sw / 2 - view.s * (rect.x + view.u * rect.w), y: sh / 2 - view.s * (rect.y + view.v * rect.h) };
+  }
+  function setTransform(s, x, y) {
+    if (!rect.w) return view;
+    const sw = stage.clientWidth, sh = stage.clientHeight;
+    return setView({ s, u: ((sw / 2 - x) / s - rect.x) / rect.w, v: ((sh / 2 - y) / s - rect.y) / rect.h });
+  }
 
   function natural() {
     if (kind === 'video') return [video.videoWidth, video.videoHeight];
@@ -183,6 +215,7 @@ function makeSurface(stage, img, video, canvas, laser) {
     Object.assign(canvas.style, { display: 'block', left: rect.x + 'px', top: rect.y + 'px', width: rect.w + 'px', height: rect.h + 'px' });
     canvas.width = base.width = Math.round(rect.w * dpr);
     canvas.height = base.height = Math.round(rect.h * dpr);
+    applyView();
     rebuild();
   }
   // 已完成的筆畫畫在底層；正在畫的每一格重畫在上層
@@ -225,7 +258,9 @@ function makeSurface(stage, img, video, canvas, laser) {
   window.addEventListener('resize', () => setTimeout(layout, 50));
   new ResizeObserver(() => layout()).observe(stage);
   return {
-    layout, setMedia, rebuild, frame, toNorm,
+    layout, setMedia, rebuild, frame, toNorm, setView, getTransform, setTransform,
+    resetView() { return setView({ s: 1, u: 0.5, v: 0.5 }); },
+    get view() { return view; },
     setOps(list) { ops = list; live.clear(); rebuild(); },
     startLive(op) { live.set(op.id, op); frame(); },
     endLive(id) { if (live.delete(id)) rebuild(); },
@@ -234,6 +269,7 @@ function makeSurface(stage, img, video, canvas, laser) {
     hideLaser() { laser.classList.remove('on'); },
     get kind() { return kind; },
     get aspect() { return rect.h ? rect.w / rect.h : 1; },
+    set onView(f) { onViewCb = f; },
   };
 }
 
@@ -302,13 +338,44 @@ function makeInk(surface, getCurrent, send, onHistory) {
   function reset() { for (const o of [anno, byId, undoS, redoS]) for (const k in o) delete o[k]; hist(); }
 
   // 綁定手指／Apple Pencil 畫圖
-  function bind(canvas, getMode, getStyle, onLaser, onText) {
+  function bind(canvas, getMode, getStyle, onLaser, onText, onView) {
     const block = (e) => { if (canvas.classList.contains('active')) e.preventDefault(); };
     canvas.addEventListener('touchstart', block, { passive: false });
     canvas.addEventListener('touchmove', block, { passive: false });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     const cur = new Map();   // 每一根手指各自一筆
+    // 兩指縮放（只有遙控器 A 有 onView）：捏合＝縮放，兩指移動＝平移
+    const ptrs = new Map(), ignore = new Set();
+    let g = null;
+    const sp = (id) => { const r = canvas.parentElement.parentElement.getBoundingClientRect(), q = ptrs.get(id); return [q[0] - r.left, q[1] - r.top]; };
+    function cancelStrokes() {
+      for (const c of cur.values()) {
+        clearInterval(c.timer);
+        if (c.mode === 'shape') surface.setTemp(null);
+        else { remove(c.i, c.op.id); send({ t: 'del', i: c.i, id: c.op.id }); }
+      }
+      cur.clear();
+    }
+    function gestureStart() {
+      cancelStrokes(); onLaser(null);
+      const ids = [...ptrs.keys()].slice(0, 2);
+      ids.forEach((id) => ignore.add(id));
+      const a = sp(ids[0]), b = sp(ids[1]);
+      g = { ids, t0: surface.getTransform(), d0: Math.max(10, Math.hypot(a[0] - b[0], a[1] - b[1])), m0: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+    }
+    function gestureMove() {
+      const a = sp(g.ids[0]), b = sp(g.ids[1]);
+      const d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const s = Math.min(6, Math.max(1, g.t0.s * d / g.d0));
+      const cx = (g.m0[0] - g.t0.x) / g.t0.s, cy = (g.m0[1] - g.t0.y) / g.t0.s;   // 手指按下時，畫面上被捏住的那一點
+      onView(surface.setTransform(s, m[0] - cx * s, m[1] - cy * s), false);
+    }
     canvas.addEventListener('pointerdown', (e) => {
+      ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      if (onView) {
+        if (g) { ignore.add(e.pointerId); return; }
+        if (ptrs.size >= 2) { gestureStart(); return; }
+      }
       const mode = getMode(); const p = surface.toNorm(e); if (!p) return;
       canvas.setPointerCapture(e.pointerId);
       if (mode === 'laser') { onLaser(p); return; }
@@ -323,6 +390,9 @@ function makeInk(surface, getCurrent, send, onHistory) {
       c.timer = setInterval(() => { if (c.buf.length) { send({ t: 'pts', i, id: op.id, pts: c.buf }); c.buf = []; } }, 40);
     });
     canvas.addEventListener('pointermove', (e) => {
+      if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      if (g) { if (g.ids.includes(e.pointerId)) gestureMove(); return; }
+      if (ignore.has(e.pointerId)) return;
       if (!canvas.hasPointerCapture(e.pointerId)) return;
       const p = surface.toNorm(e); if (!p) return;
       if (getMode() === 'laser') { onLaser(p); return; }
@@ -334,6 +404,9 @@ function makeInk(surface, getCurrent, send, onHistory) {
       surface.frame();
     });
     const end = (e) => {
+      ptrs.delete(e.pointerId);
+      if (g && g.ids.includes(e.pointerId)) { g = null; onView(surface.view, true); }
+      if (ignore.has(e.pointerId)) { ignore.delete(e.pointerId); return; }
       const mode = getMode();
       if (mode === 'laser') { onLaser(null); return; }
       if (mode === 'text' && e.type === 'pointerup') { const p = surface.toNorm(e); if (p) onText(p); return; }
@@ -400,7 +473,16 @@ function makeToolbar(el, opts) {
   function openPop(anchor) {
     const m = mode; if (!m) return;
     const t = tools[m];
-    $('pop-sizes').innerHTML = SIZES[m].map((s, k) =>
+    const isEr = m === 'eraser';
+    $('pop-sizes').style.display = isEr ? 'none' : '';
+    $('pop-slider').classList.toggle('on', isEr);
+    if (isEr) {
+      const rg = $('pop-range'); rg.min = ERASER_MIN; rg.max = ERASER_MAX; rg.value = t.size;
+      const prev = () => { const d = 6 + (rg.value - ERASER_MIN) / (ERASER_MAX - ERASER_MIN) * 44; $('pop-prev').style.width = $('pop-prev').style.height = d + 'px'; };
+      prev();
+      rg.oninput = () => { tools.eraser.size = Number(rg.value); save(); prev(); };
+    }
+    $('pop-sizes').innerHTML = isEr ? '' : SIZES[m].map((s, k) =>
       `<button data-size="${s}" class="${s === t.size ? 'on' : ''}"><span style="height:${Math.max(2, 3 + k * 3)}px"></span></button>`).join('');
     const hasColor = m !== 'eraser';
     $('pop-colors').style.display = hasColor ? '' : 'none';
@@ -492,7 +574,7 @@ function startDisplay() {
     const el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen;
     if (!(document.fullscreenElement || document.webkitFullscreenElement) && fn) { try { const r = fn.call(el); if (r && r.catch) r.catch(() => {}); } catch (e) { /* 略過 */ } }
   };
-  $('d-wait').addEventListener('click', goFull);
+  $('d-join').addEventListener('click', goFull);
   $('d-stage').addEventListener('click', () => { if (!root.classList.contains('drawing')) goFull(); });
 
   $('d-pen').addEventListener('click', () => { root.classList.add('drawing'); $('d-canvas').classList.add('active'); });
@@ -532,7 +614,9 @@ function startDisplay() {
         if (m.i === current) render();
         break;
       }
-      case 'show': current = m.i; render(); break;
+      case 'show': current = m.i; surface.resetView(); render(); break;
+      case 'view': surface.setView(m); break;
+      case 'expired': expired = true; clearTimeout(retry); $('d-status').textContent = '這個連結已過期，請對方在遙控器按「重新開放 30 分鐘」'; break;
       case 'black': root.classList.toggle('black', !!m.on); break;
       case 'allow': root.classList.toggle('allow', !!m.on); if (!m.on) { closeDraw(); bar.closePop(); } break;
       case 'laser': surface.placeLaser(m.x, m.y); break;
@@ -550,36 +634,49 @@ function startDisplay() {
         break;
     }
   }
-  function open() {
-    const code = String(Math.floor(1000 + Math.random() * 9000));
-    peer = new Peer(ID_PREFIX + code, peerOptions());
-    $('d-status').textContent = '準備中…';
-    peer.on('open', () => { $('d-code').textContent = code; $('d-status').textContent = '等待遙控器連線…'; });
-    peer.on('connection', (c) => {
-      c.on('open', () => { conn = c; $('d-status').textContent = '已連線'; });
-      c.on('data', (d) => {
-        if (typeof d === 'string') { try { handle(JSON.parse(d)); } catch (e) { console.error(e); } }
-        else if (d instanceof ArrayBuffer) onBinary(d);
-        else if (d && d.buffer instanceof ArrayBuffer) onBinary(d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength));
+  // B 加入：輸入號碼或點連結（?join=號碼），連到遙控器 A（A 是主機，可同時接很多台 B）
+  let code = '', retry = null, joined = false, expired = false;
+  function connect() {
+    clearTimeout(retry);
+    if (!peer || peer.destroyed) {
+      peer = new Peer(peerOptions());
+      peer.on('open', () => connect());
+      peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect(); });
+      peer.on('error', (err) => {
+        $('d-status').textContent = err.type === 'peer-unavailable' ? '找不到這組號碼，請確認遙控器上的號碼，或連結已過期' : '連線問題：' + err.type + '（稍後自動重試）';
+        if (joined && !expired) retry = setTimeout(connect, 3000);
       });
-      c.on('close', () => {
-        if (conn !== c) return;
-        conn = null;
-        $('d-status').textContent = '遙控器已離線，等待重新連線…';
-        root.classList.remove('playing', 'drawing', 'allow');
-        if (!video.paused) video.pause();
-      });
+      return;
+    }
+    if (peer.disconnected) { peer.reconnect(); retry = setTimeout(connect, 3000); return; }
+    if (!peer.open) return;
+    const c = peer.connect(ID_PREFIX + code, { reliable: true, serialization: 'raw' });
+    c.on('open', () => { conn = c; joined = true; $('d-status').textContent = '已連線，等待遙控器傳內容…'; });
+    c.on('data', (d) => {
+      if (typeof d === 'string') { try { handle(JSON.parse(d)); } catch (e) { console.error(e); } }
+      else if (d instanceof ArrayBuffer) onBinary(d);
+      else if (d && d.buffer instanceof ArrayBuffer) onBinary(d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength));
     });
-    peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect(); });
-    peer.on('error', (err) => {
-      if (err.type === 'unavailable-id') { peer.destroy(); open(); return; }
-      $('d-status').textContent = '連線問題：' + err.type + '（稍後自動重試）';
-      if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) {
-        setTimeout(() => { if (peer.disconnected && !peer.destroyed) peer.reconnect(); }, 3000);
-      }
+    c.on('close', () => {
+      if (conn !== c) return;
+      conn = null;
+      root.classList.remove('playing', 'drawing', 'allow');
+      if (!video.paused) video.pause();
+      if (expired) return;
+      $('d-status').textContent = '遙控器已離線，等待重新連線…';
+      retry = setTimeout(connect, 3000);
     });
   }
-  open();
+  function join() {
+    code = $('d-code').value.replace(/\D/g, '');
+    if (code.length !== 4) { $('d-status').textContent = '請輸入 4 位數號碼'; return; }
+    $('d-status').textContent = '連線中…'; expired = false;
+    connect();
+  }
+  $('d-join').addEventListener('click', join);
+  $('d-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
+  const pre = params.get('join');
+  if (pre) { $('d-code').value = pre; join(); }
 }
 
 /* ───────────── A：遙控器 ───────────── */
@@ -587,18 +684,33 @@ function startRemote() {
   show('remote');
   keepAwake();
   const root = $('remote'), video = $('r-video');
-  let peer = null, conn = null, code = '', slides = [], current = 0, black = false, allow = false, retry = null;
-  let gen = 0, pumping = false, laserOn = true;
+  root.classList.add('connected');   // v4：A 一開始就是主機，直接顯示控制面板
+  let peer = null, code = '', slides = [], current = 0, black = false, allow = false, retry = null;
+  let laserOn = true;
+  // v4：A 是主機，B 可以同時連很多台。每一台 B 各有自己的傳檔進度（viewer）
+  let viewers = [];
+  const knownPeers = new Set();          // 連上過的 B：連結過期後斷線重連仍然放行
+  let shareUntil = 0;
+  const SHARE_MS = 30 * 60 * 1000;
 
   if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = '../../shared/vendor/pdf.worker.min.js';
   // 放上圖示
   $('r-add').innerHTML = icon('plus'); $('r-more').innerHTML = icon('more'); $('r-empty').innerHTML = icon('plus');
   $('r-laser-btn').innerHTML = icon('laser'); $('r-black').innerHTML = icon('black'); $('r-allow').innerHTML = icon('people');
-  $('r-prev').innerHTML = icon('prev'); $('r-next').innerHTML = icon('next');
+  $('r-prev').innerHTML = icon('prev'); $('r-next').innerHTML = icon('next'); $('r-share').innerHTML = icon('share');
   $('r-vplay').innerHTML = icon('play'); document.querySelector('.vol-ico').innerHTML = icon('vol');
 
-  const send = (m) => { if (conn && conn.open) conn.send(JSON.stringify(m)); };
+  const sendTo = (v, m) => { if (v.conn.open) v.conn.send(JSON.stringify(m)); };
+  const send = (m) => { const t = JSON.stringify(m); for (const v of viewers) if (v.conn.open) v.conn.send(t); };
   const surface = makeSurface($('r-stage'), $('r-img'), video, $('r-canvas'), $('r-laser'));
+  surface.onView = (zoomed) => $('r-zoomreset').classList.toggle('on', zoomed);
+  $('r-zoomreset').addEventListener('click', () => { surface.resetView(); send({ t: 'view', s: 1, u: 0.5, v: 0.5 }); });
+  let lastView = 0;
+  const sendView = (view, final) => {
+    const now = performance.now();
+    if (!final && now - lastView < 33) return;
+    lastView = now; send({ t: 'view', s: view.s, u: view.u, v: view.v });
+  };
   let bar;
   const ink = makeInk(surface, () => current, send, (u, r) => bar && bar.setHistory(u, r));
   bar = makeToolbar($('r-tools'), {
@@ -618,7 +730,7 @@ function startRemote() {
     surface.placeLaser(p[0], p[1]);
     const now = performance.now();
     if (now - lastLaser > 33) { lastLaser = now; send({ t: 'laser', x: p[0], y: p[1] }); }
-  }, async (p) => { const t = await askText(); if (t) ink.addText(p, t, bar.style('text')); });
+  }, async (p) => { const t = await askText(); if (t) ink.addText(p, t, bar.style('text')); }, sendView);
   let lastLaser = 0;
 
   // 選單
@@ -640,96 +752,144 @@ function startRemote() {
     $('r-status').classList.toggle('off', !ok);
   }
 
-  // ── 傳檔：一次一個檔案，目前這張優先 ──
-  async function drain() {
-    while (conn && conn.open && ((conn.dataChannel && conn.dataChannel.bufferedAmount > HIGH_WATER) || conn.bufferSize > 0)) await sleep(15);
+  // ── 傳檔：每台 B 各自一次一個檔案，目前這張優先 ──
+  async function drain(v) {
+    const c = v.conn;
+    while (c.open && ((c.dataChannel && c.dataChannel.bufferedAmount > HIGH_WATER) || c.bufferSize > 0)) await sleep(15);
   }
-  async function sendFile(i, g) {
-    const s = slides[i];
-    send({ t: 'file', i, kind: s.kind, mime: s.mime, size: s.blob.size });
+  async function sendFile(i, v, g) {
+    const s = slides[i], c = v.conn;
+    sendTo(v, { t: 'file', i, kind: s.kind, mime: s.mime, size: s.blob.size });
     let sent = 0, k = 0;
     const SLICE = 1024 * 1024;
     for (let off = 0; off < s.blob.size; off += SLICE) {
       const ab = await s.blob.slice(off, off + SLICE).arrayBuffer();
       for (let p = 0; p < ab.byteLength; p += CHUNK) {
-        if (g !== gen || !conn || !conn.open) return false;
+        if (g !== v.gen || !c.open) return false;
         const piece = ab.slice(p, p + CHUNK);
         const out = new Uint8Array(8 + piece.byteLength);
         const dv = new DataView(out.buffer); dv.setUint32(0, i); dv.setUint32(4, k++);
         out.set(new Uint8Array(piece), 8);
-        conn.send(out.buffer);
+        c.send(out.buffer);
         sent += piece.byteLength;
-        if (k % 16 === 0) { await drain(); setProgress(i, sent / s.blob.size); }
+        if (k % 16 === 0) { await drain(v); setProgress(i, sent / s.blob.size); }
       }
     }
-    await drain();
-    if (g !== gen || !conn || !conn.open) return false;
-    send({ t: 'fileEnd', i });
+    await drain(v);
+    if (g !== v.gen || !c.open) return false;
+    sendTo(v, { t: 'fileEnd', i });
     setProgress(i, 1);
     return true;
   }
-  function pick() { if (slides[current] && !slides[current].sent) return current; return slides.findIndex((s) => !s.sent); }
-  async function pump() {
-    if (pumping) return;
-    pumping = true;
+  function pick(v) { if (slides[current] && !v.sent.has(current)) return current; return slides.findIndex((s, i) => !v.sent.has(i)); }
+  async function pump(v) {
+    if (v.pumping) return;
+    v.pumping = true;
     try {
       for (;;) {
-        if (!conn || !conn.open) break;
-        const i = pick(); if (i < 0) break;
-        if (await sendFile(i, gen)) slides[i].sent = true;
+        if (!v.conn.open) break;
+        const i = pick(v); if (i < 0) break;
+        if (await sendFile(i, v, v.gen)) v.sent.add(i);
       }
-    } finally { pumping = false; }
-    if (!slides.some((s) => !s.sent)) $('r-progress').textContent = '';
+    } finally { v.pumping = false; }
+    if (!viewers.some((x) => pick(x) >= 0)) $('r-progress').textContent = '';
   }
+  const pumpAll = () => viewers.forEach(pump);
   function setProgress(i, f) {
     const s = slides[i]; if (!s) return;
     const t = $('r-thumbs').children[i];
     if (t) t.querySelector('.prog').textContent = f >= 1 ? '' : Math.floor(f * 100) + '%';
     if (f < 1) $('r-progress').textContent = `傳送第 ${i + 1} 張（${(s.blob.size / 1048576).toFixed(1)} MB）${Math.floor(f * 100)}%`;
   }
-  function sendAll() {
-    gen++;
-    send({ t: 'reset' });
-    send({ t: 'allow', on: allow });
-    send({ t: 'black', on: black });
-    send({ t: 'show', i: current });
+  function sendAllTo(v) {
+    v.gen++; v.sent.clear();
+    sendTo(v, { t: 'reset' });
+    sendTo(v, { t: 'allow', on: allow });
+    sendTo(v, { t: 'black', on: black });
+    sendTo(v, { t: 'show', i: current });
+    if (surface.view.s > 1) sendTo(v, { t: 'view', s: surface.view.s, u: surface.view.u, v: surface.view.v });
     const anno = ink.all();
-    for (const i in anno) if (anno[i].length) send({ t: 'anno', i: Number(i), ops: anno[i] });
-    slides.forEach((s) => { s.sent = false; });
-    pump();
+    for (const i in anno) if (anno[i].length) sendTo(v, { t: 'anno', i: Number(i), ops: anno[i] });
+    pump(v);
   }
-  function onData(m) {
-    if (ink.apply(m)) return;
-    if (m.t === 'needTap') setStatus(true, '請點一下 B 螢幕');
-    if (m.t === 'tapped') setStatus(true);
-  }
-  function connect() {
-    clearTimeout(retry);
-    if (!peer || peer.destroyed) {
-      peer = new Peer(peerOptions());
-      peer.on('open', () => connect());
-      peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect(); });
-      peer.on('error', (err) => {
-        const msg = err.type === 'peer-unavailable' ? '找不到這組號碼，請確認播放螢幕上的號碼' : '連線問題：' + err.type;
-        if (!root.classList.contains('connected')) $('r-cstatus').textContent = msg;
-        else { setStatus(false); retry = setTimeout(connect, 3000); }
-      });
+  function onData(m, raw, from) {
+    if (ink.apply(m)) {                                   // 對方畫的筆跡：轉給其他 B
+      for (const v of viewers) if (v !== from && v.conn.open) v.conn.send(raw);
       return;
     }
-    if (peer.disconnected) { peer.reconnect(); retry = setTimeout(connect, 3000); return; }
-    if (!peer.open) return;
-    const c = peer.connect(ID_PREFIX + code, { reliable: true, serialization: 'raw' });
-    c.on('open', () => { conn = c; root.classList.add('connected'); setStatus(true); surface.layout(); sendAll(); });
-    c.on('data', (d) => { if (typeof d === 'string') { try { onData(JSON.parse(d)); } catch (e) { console.error(e); } } });
-    c.on('close', () => { if (conn === c) { conn = null; gen++; setStatus(false); retry = setTimeout(connect, 3000); } });
+    if (m.t === 'needTap') setStatus(true, '請點一下 B 螢幕');
+    if (m.t === 'tapped') updateStatus();
   }
-  $('r-join').addEventListener('click', () => {
-    code = $('r-code').value.replace(/\D/g, '');
-    if (code.length !== 4) { $('r-cstatus').textContent = '請輸入 4 位數號碼'; return; }
-    $('r-cstatus').textContent = '連線中…';
-    connect();
+  function updateStatus() {
+    const n = viewers.filter((v) => v.conn.open).length;
+    setStatus(n > 0, n > 0 ? `已連線 ${n} 台` : '等待對方連線');
+  }
+
+  // ── 開房：A 產生號碼，B 輸入號碼或點連結加入 ──
+  function shareUrl() {
+    const u = new URL(location.href); u.search = ''; u.hash = '';
+    u.searchParams.set('join', code);
+    if (params.get('peer')) u.searchParams.set('peer', params.get('peer'));
+    return u.toString();
+  }
+  function openRoom() {
+    code = String(Math.floor(1000 + Math.random() * 9000));
+    const pr = new Peer(ID_PREFIX + code, peerOptions());
+    peer = pr;
+    setStatus(false, '準備中');
+    pr.on('open', () => { shareUntil = Date.now() + SHARE_MS; updateStatus(); openShare(); });
+    pr.on('connection', (c) => {
+      if (Date.now() > shareUntil && !knownPeers.has(c.peer)) {
+        c.on('open', () => { c.send(JSON.stringify({ t: 'expired' })); setTimeout(() => c.close(), 400); });
+        return;
+      }
+      knownPeers.add(c.peer);
+      const v = { conn: c, gen: 0, pumping: false, sent: new Set() };
+      c.on('open', () => { viewers.push(v); updateStatus(); surface.layout(); sendAllTo(v); });
+      c.on('data', (d) => { if (typeof d === 'string') { try { onData(JSON.parse(d), d, v); } catch (e) { console.error(e); } } });
+      c.on('close', () => { viewers = viewers.filter((x) => x !== v); v.gen++; updateStatus(); });
+    });
+    pr.on('disconnected', () => { if (!pr.destroyed) pr.reconnect(); });
+    pr.on('error', (err) => {
+      if (err.type === 'unavailable-id') { pr.destroy(); openRoom(); return; }
+      setStatus(false, '連線問題');
+      if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) {
+        retry = setTimeout(() => { if (pr.disconnected && !pr.destroyed) pr.reconnect(); }, 3000);
+      }
+    });
+  }
+
+  // ── 分享視窗 ──
+  let shareTimer = 0;
+  function renderShare() {
+    $('share-code').textContent = code || '----';
+    const left = shareUntil - Date.now();
+    $('share-left').textContent = left > 0 ? `新的裝置 ${Math.ceil(left / 60000)} 分鐘內都能加入（已連上的不受影響）` : '連結已過期，按「重新開放」讓新的裝置加入';
+  }
+  function openShare() {
+    if (!code) return;
+    try {
+      const qr = qrcode(0, 'M'); qr.addData(shareUrl()); qr.make();
+      $('share-qr').innerHTML = qr.createSvgTag(4, 2);
+    } catch (e) { $('share-qr').textContent = ''; console.error(e); }
+    renderShare();
+    $('share-dlg').classList.add('on');
+    clearInterval(shareTimer); shareTimer = setInterval(renderShare, 5000);
+  }
+  function closeShare() { $('share-dlg').classList.remove('on'); clearInterval(shareTimer); }
+  $('r-share').addEventListener('click', openShare);
+  $('share-close').addEventListener('click', closeShare);
+  $('share-renew').addEventListener('click', () => { shareUntil = Date.now() + SHARE_MS; renderShare(); });
+  $('share-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(shareUrl()); $('share-copy').textContent = '✅ 已複製'; }
+    catch (e) { prompt('長按複製連結', shareUrl()); }
+    setTimeout(() => { $('share-copy').textContent = '📋 複製連結'; }, 2000);
   });
-  $('r-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('r-join').click(); });
+  $('share-send').addEventListener('click', async () => {
+    const data = { title: '小綿羊同頻板', text: `點連結加入，或輸入號碼 ${code}`, url: shareUrl() };
+    if (navigator.share) { try { await navigator.share(data); } catch (e) { /* 取消分享 */ } }
+    else $('share-copy').click();
+  });
 
   // ── 檔案轉換 ──
   const canvasToBlob = (c) => new Promise((res) => c.toBlob(res, 'image/jpeg', JPEG_QUALITY));
@@ -800,7 +960,7 @@ function startRemote() {
     t.addEventListener('click', () => go(i));
     $('r-thumbs').appendChild(t);
     if (slides.length === 1) go(0); else refresh();
-    pump();
+    pumpAll();
     return i;
   }
   $('r-files').addEventListener('change', async (e) => {
@@ -856,10 +1016,11 @@ function startRemote() {
     surface.setMedia(slides[i]);
     surface.setOps(ink.ops(i));
     ink.hist();
+    surface.resetView();
     send({ t: 'show', i });
     refresh();
     updateVbar();
-    pump();
+    pumpAll();
   }
 
   // ── 影片控制（A 的預覽靜音，聲音從 B 出來） ──
@@ -888,7 +1049,7 @@ function startRemote() {
   $('r-clear').addEventListener('click', () => {
     closeMenus();
     if (!slides.length || !confirm('清空所有照片、簡報、影片和筆跡？')) return;
-    gen++;
+    viewers.forEach((v) => { v.gen++; v.sent.clear(); });
     slides.forEach((s) => URL.revokeObjectURL(s.url));
     slides = []; current = 0; ink.reset();
     $('r-thumbs').innerHTML = '';
@@ -898,11 +1059,12 @@ function startRemote() {
     refresh();
   });
   refresh();
+  openRoom();
 }
 
 $('go-display').addEventListener('click', startDisplay);
 $('go-remote').addEventListener('click', startRemote);
-if (params.get('role') === 'display') startDisplay();
+if (params.get('role') === 'display' || params.get('join')) startDisplay();
 if (params.get('role') === 'remote') startRemote();
 
 // 除了輸入框，整頁不允許選取文字

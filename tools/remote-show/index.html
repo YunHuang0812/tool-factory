@@ -20,23 +20,26 @@
 <section id="home" class="screen active">
   <img src="icon.svg" class="logo" alt="">
   <h1>小綿羊同頻板</h1>
-  <button id="go-remote" class="big">📱 遙控器（A）</button>
-  <button id="go-display" class="big alt">🖥️ 播放螢幕（B）</button>
-  <p class="ver">v3</p>
+  <button id="go-remote" class="big">📱 遙控器（A）開始分享</button>
+  <button id="go-display" class="big alt">🖥️ 播放螢幕（B）加入</button>
+  <p class="ver">v4</p>
 </section>
 
 <!-- B：播放螢幕 -->
 <section id="display" class="screen">
   <div id="d-wait">
-    <p>在遙控器輸入這組號碼</p>
-    <div id="d-code" class="code">----</div>
-    <p id="d-status" class="status">準備中…</p>
+    <p>輸入遙控器給你的 4 位數號碼<br>（或直接點遙控器分享的連結）</p>
+    <input id="d-code" class="code-input" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off">
+    <button id="d-join" class="big">加入</button>
+    <p id="d-status" class="status"></p>
   </div>
   <div id="d-stage" class="stage">
-    <img id="d-img" class="media" alt="">
-    <video id="d-video" class="media" playsinline webkit-playsinline preload="auto"></video>
-    <canvas id="d-canvas" class="ink"></canvas>
-    <div id="d-laser" class="laser"></div>
+    <div class="zoomwrap" id="d-wrap">
+      <img id="d-img" class="media" alt="">
+      <video id="d-video" class="media" playsinline webkit-playsinline preload="auto"></video>
+      <canvas id="d-canvas" class="ink"></canvas>
+      <div id="d-laser" class="laser"></div>
+    </div>
     <p id="d-recv" class="recv"></p>
   </div>
   <div id="d-black"></div>
@@ -47,18 +50,12 @@
 
 <!-- A：遙控器 -->
 <section id="remote" class="screen">
-  <div id="r-connect">
-    <img src="icon.svg" class="logo" alt="">
-    <p>輸入播放螢幕上的 4 位數號碼</p>
-    <input id="r-code" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off">
-    <button id="r-join" class="big">連線</button>
-    <p id="r-cstatus" class="status"></p>
-  </div>
   <div id="r-panel">
     <div class="topbar">
       <div class="row1">
-        <span id="r-status" class="dot">已連線</span>
+        <span id="r-status" class="dot off">準備中</span>
         <span class="title">小綿羊同頻板</span>
+        <button id="r-share" class="icon-btn" aria-label="分享連線"></button>
         <button id="r-add" class="icon-btn" aria-label="加入"></button>
         <button id="r-more" class="icon-btn" aria-label="更多"></button>
       </div>
@@ -66,10 +63,13 @@
     </div>
     <div id="r-stage" class="stage">
       <button id="r-empty" class="empty-add" aria-label="加入"></button>
-      <img id="r-img" class="media" alt="">
-      <video id="r-video" class="media" playsinline webkit-playsinline muted preload="auto"></video>
-      <canvas id="r-canvas" class="ink active"></canvas>
-      <div id="r-laser" class="laser"></div>
+      <div class="zoomwrap" id="r-wrap">
+        <img id="r-img" class="media" alt="">
+        <video id="r-video" class="media" playsinline webkit-playsinline muted preload="auto"></video>
+        <canvas id="r-canvas" class="ink active"></canvas>
+        <div id="r-laser" class="laser"></div>
+      </div>
+      <button id="r-zoomreset" class="zoom-reset" aria-label="還原縮放">還原</button>
     </div>
     <div id="r-vbar">
       <button id="r-vplay" class="icon-btn"></button>
@@ -103,10 +103,31 @@
 <!-- 粗細＋顏色面板（A、B 共用） -->
 <div id="pop" class="pop">
   <div id="pop-sizes" class="sizes"></div>
+  <div id="pop-slider" class="slider-row">
+    <input id="pop-range" type="range" min="6" max="140" step="1">
+    <span class="slider-prev"><i id="pop-prev"></i></span>
+  </div>
   <div id="pop-colors">
     <div id="pop-presets" class="swatches"></div>
     <div class="recent-row"><span>最近</span><div id="pop-recent" class="swatches"></div></div>
     <label class="custom">＋ 自訂顏色<input id="pop-custom" type="color" value="#1e63d6"></label>
+  </div>
+</div>
+
+<!-- 分享連線 -->
+<div id="share-dlg" class="dlg">
+  <div class="dlg-box share-box">
+    <h2>分享給對方</h2>
+    <div id="share-code" class="code small">----</div>
+    <div id="share-qr" class="qr"></div>
+    <p class="hint">對方掃 QR 或點連結就會直接連上；也可以到「播放螢幕（B）」輸入號碼。可同時連多台。</p>
+    <p id="share-left" class="status"></p>
+    <div class="share-btns">
+      <button id="share-send" class="primary">📤 分享連結（LINE 等）</button>
+      <button id="share-copy">📋 複製連結</button>
+      <button id="share-renew">🔄 重新開放 30 分鐘</button>
+      <button id="share-close">完成</button>
+    </div>
   </div>
 </div>
 
@@ -120,6 +141,7 @@
 
 <script src="../../shared/vendor/peerjs.min.js"></script>
 <script src="../../shared/vendor/pdf.min.js"></script>
+<script src="../../shared/vendor/qrcode.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
