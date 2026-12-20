@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560" width="560" height="560">
+  <g stroke="#1b2a4a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- 剪報 -->
+    <g transform="translate(34 44) rotate(-8)">
+      <rect width="168" height="120" rx="6" fill="#fffaf0"/>
+      <rect x="12" y="12" width="144" height="22" rx="4" fill="#ffd93b"/>
+      <rect x="12" y="44" width="62" height="52" rx="4" fill="#9fc0ff"/>
+      <path d="M18 90l16-20 12 12 10-8 12 16z" fill="#fff" stroke-width="3"/>
+      <path d="M86 50h66M86 64h66M86 78h50M12 106h144" stroke-width="4"/>
+    </g>
+    <!-- 拍立得照片 -->
+    <g transform="translate(350 36) rotate(7)">
+      <rect width="130" height="150" rx="8" fill="#fff"/>
+      <rect x="12" y="12" width="106" height="98" rx="4" fill="#8fc2ff"/>
+      <circle cx="88" cy="40" r="13" fill="#ffd93b"/>
+      <path d="M12 110V84l28-26 24 22 20-14 34 26v18z" fill="#7bc47f"/>
+      <path d="M30 130h48" stroke-width="4"/>
+    </g>
+    <!-- 報告夾＋圖表 -->
+    <g transform="translate(318 330) rotate(-5)">
+      <path d="M0 24a10 10 0 0 1 10-10h50l14 14h74a10 10 0 0 1 10 10v82a10 10 0 0 1-10 10H10a10 10 0 0 1-10-10z" fill="#cfdcff"/>
+      <rect x="14" y="40" width="130" height="78" rx="6" fill="#fff"/>
+      <rect x="30" y="80" width="18" height="30" fill="#4a82ff"/>
+      <rect x="58" y="62" width="18" height="48" fill="#ffd93b"/>
+      <rect x="86" y="72" width="18" height="38" fill="#4a82ff"/>
+      <rect x="114" y="52" width="18" height="58" fill="#ffd93b"/>
+    </g>
+    <!-- 便利貼 -->
+    <g transform="translate(48 352) rotate(6)">
+      <path d="M0 0h110v96l-22 24H0z" fill="#ffe27a"/>
+      <path d="M88 120V96h22" fill="#f2c94c"/>
+      <path d="M16 28h78M16 50h78M16 72h46" stroke-width="4"/>
+    </g>
+    <!-- 迴紋針 -->
+    <path d="M250 250v-60a16 16 0 0 1 32 0v70a26 26 0 0 1-52 0v-60" fill="none" stroke="#7a8fb8" stroke-width="6"/>
+  </g>
+  <!-- 星星 -->
+  <g fill="#ffd93b" stroke="#1b2a4a" stroke-width="4" stroke-linejoin="round">
+    <path d="M500 270l8 18 18 8-18 8-8 18-8-18-18-8 18-8z"/>
+    <path d="M220 500l6 14 14 6-14 6-6 14-6-14-14-6 14-6z"/>
+  </g>
+</svg>
