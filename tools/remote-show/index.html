@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=41">
 </head>
 <body>
 
@@ -20,16 +20,21 @@
 <section id="home" class="screen active">
   <img src="icon.svg" class="logo" alt="">
   <h1>小綿羊同頻板</h1>
-  <button id="go-remote" class="big">📱 遙控器（A）開始分享</button>
-  <button id="go-display" class="big alt">🖥️ 播放螢幕（B）加入</button>
-  <p class="ver">v4</p>
+  <p class="tagline">手機遙控，平板給客戶看</p>
+  <button id="go-remote" class="role-card primary"><span class="ri" data-ic="remote"></span><span><b>遙控器（A）</b><small>建立連線，分享連結或 QR 給對方</small></span></button>
+  <button id="go-display" class="role-card"><span class="ri" data-ic="screen"></span><span><b>播放螢幕（B）</b><small>輸入號碼，加入對方的畫面</small></span></button>
+  <p class="ver">v4.1</p>
 </section>
 
 <!-- B：播放螢幕 -->
 <section id="display" class="screen">
   <div id="d-wait">
-    <p>輸入遙控器給你的 4 位數號碼<br>（或直接點遙控器分享的連結）</p>
-    <input id="d-code" class="code-input" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off">
+    <div class="brand">小綿羊同頻板</div>
+    <h2>加入畫面</h2>
+    <p class="lead">輸入遙控器上的 4 位數號碼<br>或直接點遙控器分享的連結</p>
+    <div class="otp" id="d-otp"><i></i><i></i><i></i><i></i>
+      <input id="d-code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" aria-label="4 位數號碼">
+    </div>
     <button id="d-join" class="big">加入</button>
     <p id="d-status" class="status"></p>
   </div>
@@ -117,16 +122,15 @@
 <!-- 分享連線 -->
 <div id="share-dlg" class="dlg">
   <div class="dlg-box share-box">
-    <h2>分享給對方</h2>
+    <div class="share-head"><h2>分享給對方</h2><p>掃 QR、點連結，或輸入號碼</p></div>
     <div id="share-code" class="code small">----</div>
     <div id="share-qr" class="qr"></div>
-    <p class="hint">對方掃 QR 或點連結就會直接連上；也可以到「播放螢幕（B）」輸入號碼。可同時連多台。</p>
-    <p id="share-left" class="status"></p>
+    <div id="share-live" class="share-live">等待對方連線</div>
+    <p id="share-left" class="hint"></p>
     <div class="share-btns">
-      <button id="share-send" class="primary">📤 分享連結（LINE 等）</button>
-      <button id="share-copy">📋 複製連結</button>
-      <button id="share-renew">🔄 重新開放 30 分鐘</button>
-      <button id="share-close">完成</button>
+      <button id="share-send" class="primary">分享連結（LINE 等）</button>
+      <div class="row2"><button id="share-copy">複製連結</button><button id="share-renew">重新開放 30 分鐘</button></div>
+      <button id="share-close" class="ghost">完成</button>
     </div>
   </div>
 </div>
@@ -142,6 +146,6 @@
 <script src="../../shared/vendor/peerjs.min.js"></script>
 <script src="../../shared/vendor/pdf.min.js"></script>
 <script src="../../shared/vendor/qrcode.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=41"></script>
 </body>
 </html>

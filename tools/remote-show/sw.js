@@ -1,7 +1,7 @@
 // 離線快取：工具畫面本身可離線打開（連線仍需要網路）
-const CACHE = 'remote-show-v4';
+const CACHE = 'remote-show-v41';
 const FILES = [
-  './', './index.html', './style.css', './app.js', './manifest.webmanifest', './icon.svg',
+  './', './index.html', './style.css?v=41', './app.js?v=41', './manifest.webmanifest', './icon.svg',
   '../../shared/vendor/peerjs.min.js', '../../shared/vendor/pdf.min.js', '../../shared/vendor/pdf.worker.min.js', '../../shared/vendor/qrcode.js'
 ];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
@@ -11,7 +11,7 @@ self.addEventListener('activate', (e) => e.waitUntil(
 // 網路優先，斷線時用快取
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(fetch(e.request).then((r) => {
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((r) => {
     const copy = r.clone();
     caches.open(CACHE).then((c) => c.put(e.request, copy));
     return r;
